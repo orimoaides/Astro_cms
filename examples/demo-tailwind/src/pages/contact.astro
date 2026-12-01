@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+const fields = ['お名前', 'メールアドレス'];
+---
+<Base title="お問い合わせ">
+  <main class="mx-auto max-w-xl p-6">
+    <h1 class="text-3xl font-bold text-brand">お問い合わせ</h1>
+    <form class="mt-6 grid gap-4">
+      {fields.map((label) => <label class="grid gap-1 text-sm">{label}<input class="rounded border border-slate-300 p-2" /></label>)}
+      <button class="rounded bg-brand px-4 py-2 font-bold text-white" type="submit">送信する</button>
+    </form>
+  </main>
+</Base>

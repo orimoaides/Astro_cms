@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+
+interface Plan { name: string; price: string; featured?: boolean }
+const plans: Array<Plan> = [
+  { name: 'ライト', price: '980' },
+  { name: 'スタンダード', price: '1,980', featured: true },
+];
+const year = new Date().getFullYear();
+const note = '<em>税込</em>の価格です';
+const isOpen = plans.length > 1 && year >= 2024;
+---
+<Base title="料金プラン | サンプル">
+  <section class="bg-sky-700 px-6 py-16 text-white">
+    <h1 class="text-4xl font-bold">料金プラン</h1>
+    <p class="mt-4 text-sky-100">いつでも変更できます。</p>
+    <a href="#plans" class="mt-8 inline-block rounded-full bg-amber-400 px-6 py-3 font-bold text-slate-900 hover:bg-amber-300">プランを見る</a>
+  </section>
+
+  <section id="plans" class="grid gap-6 p-6 md:grid-cols-2">
+    <h2 class="text-2xl font-bold md:col-span-2">プラン一覧</h2>
+    {plans.map((plan) => (
+      <Card title={plan.name} featured={plan.featured}>
+        <p class="text-3xl font-bold text-teal-700">{plan.price}<span class="text-base text-slate-500"> 円/月</span></p>
+      </Card>
+    ))}
+  </section>
+
+  {isOpen ? <p class="p-6 text-center text-sm text-slate-500">受付中です</p> : <p>受付を終了しました</p>}
+  <p class="px-6 text-sm" set:html={note} />
+
+  <footer class="mt-10 bg-[#0f172a] p-6 text-slate-300">
+    <p>お問い合わせは<a class="text-amber-300 underline" href="/contact">こちら</a>から。© {year}</p>
+  </footer>
+</Base>
+
+<script>
+  const first = 1 < 2 && document.querySelector('h1');
+  console.log(first, '</section>');
+</script>
+
+<style define:vars={{ accent: '#f59e0b' }}>
+  h2 { text-decoration: underline; text-decoration-color: var(--accent); }
+</style>

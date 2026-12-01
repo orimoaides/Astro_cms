@@ -1,0 +1,37 @@
+---
+interface Props {
+  /** 値段の色 */
+  priceColor?: string;
+}
+const { priceColor = '#1f4e79' } = Astro.props;
+
+const beans = [
+  { name: 'みなとブレンド', note: 'ナッツ、黒糖。毎日飲める中深煎り。', price: '1,280' },
+  { name: 'エチオピア イルガチェフェ', note: 'ジャスミン、レモン。浅煎り。', price: '1,580' },
+  { name: 'グアテマラ アンティグア', note: 'チョコレート、オレンジ。中煎り。', price: '1,420' },
+];
+---
+<section class="section" id="order">
+  <div class="inner">
+    <h2>今月の豆</h2>
+    <ul>
+      {beans.map((bean) => (
+        <li>
+          <div>
+            <h3>{bean.name}</h3>
+            <p>{bean.note}</p>
+          </div>
+          <span class="price" style={`color:${priceColor}`}>{bean.price} 円 / 200g</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  ul { list-style: none; margin: 24px 0 0; padding: 0; }
+  li { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 20px 0; border-bottom: 1px solid #0002; }
+  h3 { font-size: 1.05rem; margin: 0; }
+  p { margin: 0; font-size: 0.9rem; opacity: 0.75; }
+  .price { font-weight: 700; white-space: nowrap; }
+</style>

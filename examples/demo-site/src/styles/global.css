@@ -1,0 +1,37 @@
+:root {
+  /* メインカラー */
+  --color-primary: #1f4e79;
+  /* アクセントカラー */
+  --color-accent: #d9902f;
+  --color-ink: #22262b; /* 文字の色 */
+  --color-paper: #fbfaf7; /* ページの背景 */
+  --color-tint: #eef3f7; /* うすい背景 */
+  --width: 1040px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  line-height: 1.8;
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+h1, h2, h3 { line-height: 1.4; margin: 0 0 0.6em; }
+h2 { font-size: 1.6rem; }
+p { margin: 0 0 1em; }
+
+.inner { max-width: var(--width); margin: 0 auto; padding: 0 24px; }
+.section { padding: 72px 0; }
+
+.btn {
+  display: inline-block;
+  padding: 0.8em 1.8em;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}

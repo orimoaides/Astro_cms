@@ -1,0 +1,28 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Features from '../components/Features.astro';
+import Beans from '../components/Beans.astro';
+import Voices from '../components/Voices.astro';
+import Access from '../components/Access.astro';
+import CallToAction from '../components/CallToAction.astro';
+---
+<Layout title="みなと焙煎所">
+  <!-- メインビジュアル -->
+  <Hero bg="#1f4e79" />
+
+  <!-- 3つの約束 -->
+  <Features tone="plain" />
+
+  <!-- 今月の豆 -->
+  <Beans />
+
+  <!-- お客様の声 -->
+  <Voices bg="#eef3f7" />
+
+  <!-- 店舗案内 -->
+  <Access />
+
+  <!-- お試しセットへの誘導 -->
+  <CallToAction buttonColor="#d9902f" />
+</Layout>

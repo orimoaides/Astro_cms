@@ -1,0 +1,20 @@
+---
+interface Props {
+  /** 背景色 */
+  bg?: string;
+  /** ボタンの色 */
+  buttonColor?: string;
+}
+const { bg = '#1f4e79', buttonColor = '#d9902f' } = Astro.props;
+---
+<section class="section cta" style={`background:${bg}`}>
+  <div class="inner">
+    <h2>はじめての方へ、お試しセット</h2>
+    <p>人気の 3 種を 50g ずつ。送料込み 1,000 円でお届けします。</p>
+    <a class="btn" href="#order" style={`background:${buttonColor}`}>お試しセットを注文する</a>
+  </div>
+</section>
+
+<style>
+  .cta { color: #fff; text-align: center; }
+</style>

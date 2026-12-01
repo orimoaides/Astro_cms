@@ -1,0 +1,19 @@
+---
+interface Props {
+  /** フッターの背景色 */
+  bg?: string;
+}
+const { bg = '#22262b' } = Astro.props;
+---
+<footer style={`background:${bg}`}>
+  <div class="inner">
+    <p>みなと焙煎所　神奈川県横須賀市みなと町 1-2-3</p>
+    <small>© Minato Roastery</small>
+  </div>
+</footer>
+
+<style>
+  footer { color: #fff; padding: 40px 0; font-size: 0.85rem; }
+  p { margin: 0 0 4px; }
+  small { opacity: 0.6; }
+</style>

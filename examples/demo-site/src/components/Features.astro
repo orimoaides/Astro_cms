@@ -1,0 +1,34 @@
+---
+interface Props {
+  /** 色のトーン */
+  tone?: 'plain' | 'tint' | 'dark';
+}
+const { tone = 'plain' } = Astro.props;
+
+const items = [
+  { title: '当日焙煎', body: 'ご注文を受けてから焙煎。作り置きはしません。' },
+  { title: '産地を訪ねる', body: '年に一度、契約農園を訪ねて豆を選んでいます。' },
+  { title: '挽き目を合わせる', body: 'お使いの器具に合わせて 7 段階で挽き分けます。' },
+];
+---
+<section class={`section features tone-${tone}`}>
+  <div class="inner">
+    <h2>みなと焙煎所の 3 つの約束</h2>
+    <ul>
+      {items.map((item) => (
+        <li>
+          <h3>{item.title}</h3>
+          <p>{item.body}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .tone-tint { background: var(--color-tint); }
+  .tone-dark { background: var(--color-ink); color: #fff; }
+  ul { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  h3 { font-size: 1.1rem; padding-top: 14px; border-top: 3px solid var(--color-accent); }
+  p { font-size: 0.95rem; }
+</style>

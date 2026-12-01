@@ -1,0 +1,13 @@
+{
+  "name": "demo-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "cms": "node ../../server.mjs ."
+  },
+  "dependencies": {
+    "astro": "^7.4.13"
+  }
+}

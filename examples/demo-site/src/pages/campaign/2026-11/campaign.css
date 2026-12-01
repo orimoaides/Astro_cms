@@ -1,0 +1,12 @@
+/* この版だけで使うスタイル */
+.campaign {
+  /* キャンペーンの色 */
+  --campaign-color: #8a4b1f;
+  background: #f6ead9;
+  color: #3b2f2f;
+}
+
+.campaign .badge {
+  background: var(--campaign-color);
+  color: #ffffff;
+}

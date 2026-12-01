@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import Features from '../components/Features.astro';
+import Access from '../components/Access.astro';
+import CallToAction from '../components/CallToAction.astro';
+
+const brand = '#3b2f2f';
+const showCampaign = true;
+---
+<Layout title="お店について | みなと焙煎所">
+  <Hero
+    bg={brand}
+    textColor="#f5e9d8"
+  />
+  <Features tone="tint" />
+  <Access />
+  {showCampaign && <CallToAction bg="#22262b" />}
+</Layout>

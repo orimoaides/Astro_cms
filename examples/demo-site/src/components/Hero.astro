@@ -1,0 +1,24 @@
+---
+interface Props {
+  /** 背景色 */
+  bg?: string;
+  /** 文字色 */
+  textColor?: string;
+}
+const { bg = '#1f4e79', textColor = '#ffffff' } = Astro.props;
+---
+<section class="hero" style={`background:${bg};color:${textColor}`}>
+  <div class="inner">
+    <p class="lead">港町の小さな焙煎所</p>
+    <h1>注文を受けてから焼く豆を、<br />その日のうちにお届け。</h1>
+    <p>毎朝 6 時に火を入れ、午後の便で発送します。</p>
+    <a class="btn" href="#order">豆をえらぶ</a>
+  </div>
+</section>
+
+<style>
+  .hero { padding: 112px 0 96px; }
+  .lead { font-size: 0.9rem; letter-spacing: 0.12em; opacity: 0.8; }
+  h1 { font-size: clamp(1.8rem, 4.4vw, 3rem); font-feature-settings: "palt"; }
+  .btn { margin-top: 16px; }
+</style>

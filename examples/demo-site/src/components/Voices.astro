@@ -1,0 +1,28 @@
+---
+interface Props {
+  /** 背景色 */
+  bg?: string;
+}
+const { bg = '#eef3f7' } = Astro.props;
+---
+<section class="section" style={`background:${bg}`}>
+  <div class="inner">
+    <h2>お客様の声</h2>
+    <div class="grid">
+      <blockquote>
+        <p>袋を開けた瞬間の香りがまったく違います。もうスーパーの豆には戻れません。</p>
+        <cite>横浜市・40 代</cite>
+      </blockquote>
+      <blockquote>
+        <p>ドリップ用に挽いてもらっています。毎回同じ味で淹れられるのが嬉しい。</p>
+        <cite>鎌倉市・30 代</cite>
+      </blockquote>
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 24px; }
+  blockquote { margin: 0; padding: 24px; background: #fff; border-radius: 6px; }
+  cite { font-size: 0.8rem; font-style: normal; opacity: 0.6; }
+</style>

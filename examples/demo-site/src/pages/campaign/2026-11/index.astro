@@ -1,0 +1,33 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Beans from '../../../components/Beans.astro';
+import CallToAction from '../../../components/CallToAction.astro';
+import visual from './visual.png';
+import './campaign.css';
+---
+<Layout title="秋の深煎りフェア | みなと焙煎所">
+  <!-- キャンペーンの見出し -->
+  <section class="campaign">
+    <div class="inner">
+      <p class="badge">11 月のキャンペーン</p>
+      <h1>秋の深煎りフェア</h1>
+      <p>深煎りの豆を 3 袋以上で 10% 引き。11 月 30 日まで。</p>
+      <img class="visual" src={visual.src} width="640" height="280" alt="" />
+      <img class="stamp" src="/images/stamp.png" width="80" height="80" alt="" />
+    </div>
+  </section>
+
+  <!-- 対象の豆 -->
+  <Beans priceColor="#8a4b1f" />
+
+  <!-- 注文への誘導 -->
+  <CallToAction bg="#3b2f2f" />
+</Layout>
+
+<style>
+  .campaign { padding: 72px 0; position: relative; }
+  .badge { display: inline-block; padding: 2px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+  h1 { font-size: 2.4rem; border-bottom: 3px solid #d9902f; padding-bottom: 12px; }
+  .visual { display: block; max-width: 100%; height: auto; margin-top: 24px; border-radius: 6px; }
+  .stamp { position: absolute; top: 40px; right: 40px; border-radius: 50%; }
+</style>

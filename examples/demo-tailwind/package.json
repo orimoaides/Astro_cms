@@ -1,0 +1,14 @@
+{
+  "name": "demo-tailwind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4",
+    "astro": "^7.4.13",
+    "tailwindcss": "^4"
+  }
+}
