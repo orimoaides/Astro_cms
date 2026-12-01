@@ -1,6 +1,6 @@
 {
   "name": "kumikae",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Astro のサイトを、Astro を知らない人でも安全に直せるようにするローカルツール（並び順・文章・色・画像）",
   "type": "module",
   "bin": {

@@ -946,8 +946,10 @@ const normSelector = (s) => s
   .replace(/\s+/g, ' ')
   .trim();
 
+const samePath = (p) => (/^[a-z]:\//i.test(p) ? p.toLowerCase() : p);
+
 function collectRules(doc) {
-  const byAbs = new Map(state.page.styles.map((f) => [f.abs, f.file]));
+  const byAbs = new Map(state.page.styles.map((f) => [samePath(f.abs), f.file]));
   const out = [];
   const walk = (rules, parent, file) => {
     for (const rule of rules) {
@@ -960,7 +962,7 @@ function collectRules(doc) {
   };
   for (const sheet of doc.styleSheets) {
     const id = sheet.ownerNode?.dataset?.viteDevId;
-    const file = id && byAbs.get(decodeURI(id.split('?')[0]));
+    const file = id && byAbs.get(samePath(decodeURI(id.split('?')[0])));
     if (!file) continue;
     try { walk(sheet.cssRules, '', file); } catch { /* 読めないスタイルシート */ }
   }
@@ -969,10 +971,10 @@ function collectRules(doc) {
 
 // 部品(.astro)ごとに付く目印(data-astro-cid-…)から、その要素を出力しているファイルを引く
 function cidFiles(doc) {
-  const byAbs = new Map(state.page.styles.map((f) => [f.abs, f.file]));
+  const byAbs = new Map(state.page.styles.map((f) => [samePath(f.abs), f.file]));
   const map = new Map();
   for (const style of doc.querySelectorAll('style[data-vite-dev-id]')) {
-    const file = byAbs.get(decodeURI(style.dataset.viteDevId.split('?')[0]));
+    const file = byAbs.get(samePath(decodeURI(style.dataset.viteDevId.split('?')[0])));
     const cid = /data-astro-cid-([a-z0-9]+)/i.exec(style.textContent)?.[1];
     if (file?.endsWith('.astro') && cid) map.set(cid, file);
   }
@@ -1517,8 +1519,28 @@ async function submitReview(e) {
 
 // ---------------------------------------------------------------- プロジェクトを開く
 
+// 開いているサイトの各ファイルが、どこまで対応できるか
+async function loadReport() {
+  const report = await call('GET', '/report');
+  const limited = report.files.filter((f) => !f.structure || f.errors);
+  return { report, limited };
+}
+
+function reportSummary({ report, limited }) {
+  const total = report.files.length;
+  return [
+    h('p', {}, h('strong', {}, 'このサイトでの対応状況　'),
+      total ? `${total} 個の .astro ファイルのうち ${total - limited.length} 個は、並べ替え・追加・削除まですべて使えます。` : '.astro のファイルはありません（記事などのコンテンツを直せます）。'),
+    limited.length > 0 && h('p', { class: 'dialog-path' }, `次の ${limited.length} 個は、色・文章・画像だけを直せます（特殊な書き方か、いま Astro のエラーがあるため）:`,
+      h('br'), limited.slice(0, 12).map((f) => [h('code', {}, f.file.replace(/^src\//, '')), ' '])),
+    !report.compiler && h('p', { class: 'dialog-error' }, 'このサイトに Astro が入っていないため、書き換えたあとの確認ができません。サイトのフォルダで npm install を実行してから開き直してください。'),
+  ];
+}
+
 function openChooser(required) {
   const recent = state.info.recent || [];
+  $('chooser-report').replaceChildren();
+  if (state.info.project) loadReport().then((r) => $('chooser-report').replaceChildren(...reportSummary(r).filter(Boolean))).catch(() => {});
   $('chooser-cancel').hidden = required;
   $('chooser-error').hidden = true;
   $('chooser-recent').replaceChildren(...recent.map((p) => h('button', { type: 'button', onclick: () => submitChooser(null, p) },
@@ -1529,6 +1551,11 @@ function openChooser(required) {
 
 async function submitChooser(e, given) {
   e?.preventDefault();
+  if (state.dirty) {
+    $('chooser-error').textContent = '保存していない変更があります。先に「保存する」か「保存前に戻す」を選んでから、別のサイトを開いてください。';
+    $('chooser-error').hidden = false;
+    return;
+  }
   try {
     await call('POST', '/open', { path: given || $('chooser-path').value });
     location.reload();
@@ -1589,10 +1616,7 @@ async function init() {
   }
 
   $('project').textContent = state.info.project.name;
-  $('project').addEventListener('click', () => {
-    if (state.dirty) toast('保存していない変更があります。先に「保存する」か「保存前に戻す」を選んでください。');
-    else openChooser(false);
-  });
+  $('project').addEventListener('click', () => openChooser(false));
   document.title = `くみかえ｜${state.info.project.name}`;
   setHistory(state.info.history);
 
@@ -1658,6 +1682,12 @@ async function init() {
     if (!state.dragging && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input')) queue(refresh).catch(() => {});
   });
   new ResizeObserver(layoutFrame).observe($('viewport'));
+
+  // 対応しきれないファイルがあるサイトでは、最初に知らせる
+  loadReport().then(({ report, limited }) => {
+    if (!report.compiler) toast('このサイトに Astro が入っていないため、書き換えたあとの確認ができません。サイトのフォルダで npm install を実行してから開き直してください。');
+    else if (limited.length) toast(`このサイトには、並べ替えに対応できないファイルが ${limited.length} 個あります（色・文章・画像は直せます）。左上のサイト名を押すと一覧が出ます。`);
+  }).catch(() => {});
 
   const first = pages.find((f) => f.route === '/') || pages[0] || layouts[0] || state.info.files.find((f) => f.kind === 'site');
   if (!first) {

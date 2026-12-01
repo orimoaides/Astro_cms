@@ -514,3 +514,12 @@ test('条件式の中の文章・色、Vue / Svelte / React の部品、記事�
   await assert.rejects(createProject(os.tmpdir(), { dataDir }), /src\/pages が見つかりません/);
   fs.rmSync(docs, { recursive: true, force: true });
 });
+
+test('React の部品: タグの間の文章を拾い、プログラムの一部は拾わない', async () => {
+  const { scanJsxText } = await import('../lib/content.mjs');
+  const tsx = `import { useState } from 'react';\nexport default function Counter({ items }: { items: Array<string> }) {\n  const [n, setN] = useState<number>(0);\n  const ok = n > 1 && n < 5;\n  return (\n    <section className="box">\n      <h2>カウンター</h2>\n      <p>\n        いまの数: {n}\n      </p>\n      <button onClick={() => setN(n + 1)}>増やす</button>\n      <small>Thanks for visiting</small>\n    </section>\n  );\n}\n`;
+  assert.deepEqual(scanJsxText(tsx).map((t) => [t.tag, t.value, tsx.slice(t.start, t.end)]), [
+    ['h2', 'カウンター', 'カウンター'],
+    ['small', 'Thanks for visiting', 'Thanks for visiting'],
+  ]);
+});

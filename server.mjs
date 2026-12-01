@@ -227,6 +227,7 @@ const routes = {
   'POST /discard': () => need().discard(),
   'GET /duplicate': (q) => need().duplicateInfo(q.get('file')),
   'POST /duplicate': (q, body) => need().duplicate(body),
+  'GET /report': () => need().report(),
   'GET /parts': () => ({ parts: need().listParts() }),
   'POST /add-block': (q, body) => need().addBlock(body),
   'POST /remove-block': (q, body) => need().removeBlock(body),
