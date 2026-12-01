@@ -14,19 +14,22 @@
 | 検証 | サイトに入っている Astro コンパイラ | Astro 7 は `@astrojs/compiler-rs`、それ以前は `@astrojs/compiler`。ツール側には同梱しない |
 | ブラウザの機能 | CSSOM / Canvas / Pointer Events / `<dialog>` | 下の「プレビューで選ぶ」を参照 |
 | 保存 | ファイルのみ | データベースなし。控えは `~/.kumikae` に JSON で置く |
-| データ・記事の読み取り | 自前のスキャナ（`lib/content.mjs`） | `.ts` / `.js` / `.json` の文字列、Markdown / MDX の設定値と本文の行 |
-| テスト | `node:test` | 読み書きのテスト 18 件と、起動からの通しテスト 1 件 |
-| CI | GitHub Actions | Windows / macOS / Linux で、テスト・総当たりの確認・通しテストを実行 |
+| データ・記事の読み取り | 自前のスキャナ（`lib/content.mjs`） | `.ts` / `.js` / `.json` / `.jsx` / `.tsx` の文字列、Markdown / MDX の設定値と本文の行 |
+| テスト | `node:test` | 読み書きのテスト 19 件と、起動からの通しテスト 1 件 |
+| CI | GitHub Actions（設定は `ci/github-actions-test.yml`） | Windows / macOS / Linux で、テスト・総当たりの確認・通しテストを実行する設定。**まだ有効にしておらず、一度も実行していません** |
 
 ## 検証したこと
 
-- **Astro 公式テンプレート**（blog / portfolio / basics、Astro チームが書いた `.astro` 31 ファイルとデータ・記事）と、同梱のサンプル 2 つ（素の CSS、Tailwind CSS 4）
-- 全ファイルで、自前のパーサーが読み取ったタグの位置が Astro コンパイラの結果と一致
-- `--check --deep` の総当たり: 読み取った色・文章・クラス・ブロックの計 **864 か所** すべてについて、書き換えた結果が「狙った場所だけ変わる」「Astro として読める」「読み直しても同じ数だけ見つかる」ことを確認し、問題 0 件
-- 公式 blog テンプレートを実際に動かし、ヘッダーのサイト名（`consts.ts`）と記事タイトル（Markdown）をプレビューでクリックして変更 → 保存前に戻す、まで確認
+- **Astro 公式サンプルのうち、サイトとして成り立つ 20 種すべて**（basics / blog / portfolio / hackernews / ssr / starlight / minimal / framework-react・vue・svelte・preact・solid・alpine・multiple / with-tailwindcss・mdx・markdoc・nanostores・vitest / container-with-vitest）と、同梱のサンプル 2 つ
+- `.astro` 90 ファイルすべてで、自前のパーサーが読み取ったタグの位置が Astro コンパイラの結果と一致（並べ替えを止める必要のあるファイルは 0）
+- `--check --deep` の総当たり: 156 ファイルから読み取った色・文章・クラス・ブロックの計 **1,329 か所** すべてについて、書き換えた結果が「狙った場所だけ変わる」「Astro として読める」「読み直しても同じ数だけ見つかる」ことを確認し、問題 0 件
+- 実際に動かして操作まで確かめたもの: 同梱サンプル 2 つ、公式 blog（サイト名 = `consts.ts`、記事タイトル = Markdown、ひな形ページ）、公式 starlight（`src/pages` の無い記事だけのサイト）
 - 改行が CRLF（Windows）のファイルでの読み書きをテストに含めています
 
-動作確認した環境: macOS / Node.js 24 / Astro 7.4 / Tailwind CSS 4。Windows と Linux は CI での確認です（実際の業務サイトでは未確認）。
+確認できていないこと:
+
+- **実際の業務サイト**。上の確認は公式サンプルと同梱サンプルに対するものです。導入時は `node server.mjs <サイト> --check --deep` を最初に実行してください
+- **Windows と Linux の実機**。動作確認した環境は macOS / Node.js 24 / Astro 7.4 / Tailwind CSS 4 だけです。Windows 用の起動スクリプト・パス処理・CRLF のテストは入れてありますが、Windows 上では一度も動かしていません
 
 ## 全体の構成
 
@@ -93,7 +96,8 @@ Astro のファイルを構文木にして出力し直すと、インデント�
 
 - 自前のパーサーは整形式の `.astro` を前提にしています。食い違うファイルは構造の変更を止めますが、色・文章・画像は位置の一致とコンパイルの確認だけで書き換えます
 - 式の中でタグと比較演算子（`<`）を見分ける処理は経験則です。食い違いは上の「構造の一致」で検出します
-- `.sass`（インデント記法）と、`.astro` 以外のコンポーネント（React / Vue など）の中身は読みません
+- `.sass`（インデント記法）は読みません。Vue / Svelte の部品は文章・色・クラスまで、React などの部品（`.jsx` `.tsx`）は文字列として書かれた文章と色までです（タグの間に直接書かれた文章は読みません）
+- Astro コンパイラで確認できるのは `.astro` だけです。Vue / Svelte / React の部品は、書式を壊す記号を受け付けない方法だけで守っています
 - データファイルと Markdown は Astro コンパイラで確認できないため、「文字列の中身だけ」「行の文字だけ」を、書式を壊す記号（引用符・`< > { }` など）を受け付けずに差し替える方法で守っています
 - 文章の特定は「画面に出ている文字」と「ソースに書かれた文字」の突き合わせです。同じ文章が何か所にもある場合は特定せず、検索に回します
 - Tailwind 3 以前はテーマの色を取得できないため、色見本が空になります（変更はできます）

@@ -117,15 +117,19 @@ const { bg = '#1f4e79', tone = 'plain' } = Astro.props;   ← 初期値は「既
 | CSS / SCSS / `<style>` / `style="…"` | 色（変数も、直接書かれた色も） |
 | Tailwind のクラス | 色のクラス（`bg-sky-700` など）を色として表示・変更。そのほかのクラスは「くわしい設定」から |
 | `bg={brand}` のように変数で渡している値 | 同じファイルの `const brand = '…'` を書き換える形で変更 |
+| `title={open ? '受付中' : '終了'}` のように条件で変わる値 | 式の中に書かれた文章・色を、それぞれ変更（class:list の中のクラスも） |
 | `.map()` で出しているデータ（`const items = [{ title: '…' }]`） | 文章・色 |
 | `consts.ts` / `.js` / `.json` のデータファイル | 文章・色（共通扱い） |
 | 記事などの Markdown / MDX（`src/content` など） | タイトルなどの設定値と、本文の文章 |
 | `[slug].astro` のような、1 ファイルが複数ページになるひな形 | プレビューの中で実際のページへ移動すると、そのページを見ながら直せます |
+| Vue / Svelte の部品（`.vue` `.svelte`） | 文章・色・クラス（共通扱い） |
+| React などの部品（`.jsx` `.tsx`） | 文字列として書かれた文章と色（共通扱い） |
+| `src/pages` が無く、記事だけでできたサイト（Starlight など） | プレビューで選ぶ・検索から、記事の文章を変更 |
 
 ## できないこと
 
-- 計算や条件で決まる値（`bg={isDark ? a : b}` など）、CMS や API から取ってくる内容。画面には「プログラムで決まる値」と出ます
-- React / Vue など `.astro` 以外のコンポーネントの中身
+- サイトのファイルに書かれていない内容（CMS や API から取ってくる文章、計算で作られる値）。ファイルに無いものは書き換えられないため、画面には「プログラムで決まる値」と出ます
+- React などの部品（`.jsx` `.tsx`）の、タグの間に直接書かれた文章と構造。Vue / Svelte / React の部品の並べ替え
 - Markdown の画像・表・コードブロックの変更、記事の追加
 - 新しい部品を作ること、余白や文字サイズの調整（クラスの直接編集は「くわしい設定」から可能）
 - 複製したページの削除（保存前なら「保存前に戻す」で消えます）
@@ -153,4 +157,4 @@ npm test
 cd examples/demo-site && npm ci && cd ../.. && npm run test:e2e
 ```
 
-GitHub Actions で、Windows / macOS / Linux の 3 つで同じテストを実行します（`.github/workflows/test.yml`）。
+Windows / macOS / Linux の 3 つで同じテストを実行する GitHub Actions の設定を `ci/github-actions-test.yml` に入れてあります。有効にするには、このファイルを `.github/workflows/test.yml` にコピーしてコミットしてください（GitHub の画面からでもできます）。

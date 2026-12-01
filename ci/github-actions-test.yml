@@ -1,0 +1,25 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # ツール本体は依存パッケージなし。まず読み書きのテスト
+      - run: npm test
+      # サンプルサイトに Astro を入れて、実際のコンパイラで総当たりの確認と、起動からの通しテスト
+      - run: npm ci
+        working-directory: examples/demo-site
+      - run: node server.mjs examples/demo-site --check --deep
+      - run: npm run test:e2e

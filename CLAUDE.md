@@ -29,6 +29,7 @@
 
 - テスト: `npm test`（`test/astro.test.mjs`）と `npm run test:e2e`（起動からの通し。`examples/demo-site` で `npm ci` が必要）。挙動を変えたらテストを足す
 - 動作確認: `cd examples/demo-site && npm install` のあと `npm run demo`。Tailwind の例は `examples/demo-tailwind`
+- CI の設定は `ci/github-actions-test.yml` にある。有効にするには `.github/workflows/test.yml` にコピーする（GitHub の `workflow` 権限が必要なので、利用者に確認してから）
 - 依存パッケージを増やさない。画面はビルドなしの素の HTML / CSS / JS のまま保つ
 - 画面の文言は、Astro を知らない人に向けた日本語で書く（「props」「コンポーネント」ではなく「設定」「部品」「ブロック」）
 

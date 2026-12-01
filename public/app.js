@@ -75,8 +75,11 @@ async function call(method, path, body) {
 let chain = Promise.resolve();
 const queue = (fn) => (chain = chain.then(fn, fn));
 
+const EMPTY_PAGE = { file: null, rev: null, groups: [], caution: null, unit: { kind: 'file', path: '' }, images: [], styles: [] };
+const pageQuery = () => (state.file ? `&page=${enc(state.file)}` : '');
+
 async function refresh() {
-  const page = await call('GET', `/page?file=${enc(state.file)}`);
+  const page = state.file ? await call('GET', `/page?file=${enc(state.file)}`) : EMPTY_PAGE;
   state.page = page;
   state.revs[page.file] = page.rev;
   for (const f of page.styles) state.revs[f.file] = f.rev;
@@ -548,7 +551,8 @@ function renderBlocks() {
   panel.replaceChildren();
   if (state.page.caution) panel.append(h('p', { class: 'caution' }, state.page.caution));
   if (!state.page.groups.length) {
-    if (!state.page.caution) panel.append(h('p', { class: 'empty' }, 'このページには、並べ替えられるブロックがありません。色や画像は、となりのタブや「プレビューで選ぶ」から変更できます。'));
+    if (!state.file) panel.append(h('p', { class: 'empty' }, 'このサイトは、記事などのコンテンツだけでできています（.astro のページがありません）。「プレビューで選ぶ」でページの中の文章をクリックするか、上の検索に文章の一部を入れると、その文章を直せます。'));
+    else if (!state.page.caution) panel.append(h('p', { class: 'empty' }, 'このページには、並べ替えられるブロックがありません。色や画像は、となりのタブや「プレビューで選ぶ」から変更できます。'));
     return;
   }
   panel.append(h('p', { class: 'help' }, '左のつまみをドラッグすると、ブロックの順番が変わります。変更はすぐプレビューに反映され、「保存する」を押すまではまとめて取り消せます。'));
@@ -609,9 +613,26 @@ function renderProp(item, prop) {
   const base = { file: state.file, item: item.id, prop: prop.name };
 
   if (!prop.editable) {
+    const own = state.page.styles.find((f) => f.file === state.file);
+    const meta = own && { file: own.file, scope: own.scope, usedBy: own.usedBy };
+    const names = ((prop.code || '').match(/[A-Za-z_$][\w$]*/g) || []).map((n) => n.replace(/\$/g, '\\$'));
+    // 色の設定なら式の中の色を、文章の設定なら式の中の文章を出す(選択肢の設定は、決まった値しか使えないので出さない)
+    const colors = own && prop.type === 'color' ? own.colors.filter((c) => (c.kind === 'attr' && c.el === item.pos && c.attr === prop.name)
+      || (c.kind === 'code' && names.some((n) => new RegExp(`\\b(?:const|let)\\s+${n}\\b`).test(c.snippet || '')))) : [];
+    const texts = own && prop.type === 'text' ? own.texts.filter((t) => t.kind === 'str' && t.el === item.pos && t.attr === prop.name) : [];
+    if (!colors.length && !texts.length) {
+      return h('div', { class: 'field field-plain' },
+        h('div', { class: 'field-label' }, label),
+        h('p', { class: 'field-note' }, 'プログラムで決まる値のため、ここでは変更できません', prop.code && h('code', {}, `（${prop.code}）`)),
+      );
+    }
     return h('div', { class: 'field field-plain' },
       h('div', { class: 'field-label' }, label),
-      h('p', { class: 'field-note' }, 'プログラムで決まる値のため、ここでは変更できません', prop.code && h('code', {}, `（${prop.code}）`)),
+      h('p', { class: 'field-note' }, '条件によって変わる値です。使われる値を、それぞれ変更できます。'),
+      h('div', { class: 'places-list' },
+        colors.map((c) => entryField([{ ...meta, entry: c }], '使われる色', c.kind === 'code' ? c.snippet : null)),
+        texts.map((t) => textField({ ...meta, text: t })),
+      ),
     );
   }
 
@@ -777,7 +798,7 @@ async function uploadImage(img, file, mode, thumb) {
   const after = await imageSize(file);
   await queue(async () => {
     try {
-      const query = `mode=${mode}&file=${enc(img.file)}&rev=${state.revs[img.file]}&index=${img.index}&name=${enc(file.name)}&page=${enc(state.file)}&shared=${state.allowShared ? 1 : 0}`;
+      const query = `mode=${mode}&file=${enc(img.file)}&rev=${state.revs[img.file]}&index=${img.index}&name=${enc(file.name)}${pageQuery()}&shared=${state.allowShared ? 1 : 0}`;
       const out = await call('POST', `/image?${query}`, file);
       state.revs[out.file] = out.rev;
       setHistory(out.history);
@@ -881,7 +902,7 @@ function closeFind() {
 }
 
 async function runSearch(q) {
-  const result = await call('GET', `/search?q=${enc(q)}&page=${enc(state.file)}`);
+  const result = await call('GET', `/search?q=${enc(q)}${pageQuery()}`);
   for (const g of result.groups) state.revs[g.file] = g.rev;
   state.find = { mode: 'search', q, result };
 }
@@ -1000,7 +1021,7 @@ async function lookUpTexts(shown, find) {
   for (const text of shown.slice(0, 3)) {
     if (text.length < 2 || text.length > 200) continue;
     try {
-      const result = await call('GET', `/search?q=${enc(text)}&page=${enc(state.file)}`);
+      const result = await call('GET', `/search?q=${enc(text)}${pageQuery()}`);
       if (state.find !== find) return [];
       const hits = result.groups.flatMap((g) => g.texts.filter((t) => squash(t.value) === text).map((t) => ({ file: g.file, scope: g.scope, usedBy: g.usedBy, text: t, rev: g.rev })));
       if (hits.length === 1) { state.revs[hits[0].file] = hits[0].rev; items.push(hits[0]); }
@@ -1304,7 +1325,7 @@ function onPreviewLoad() {
   if (entry?.pattern) state.dynamicUrl[entry.file] = doc.location.pathname;
   if (entry && entry.file !== state.file) {
     $('preview').dataset.src = entry.route || doc.location.pathname;
-    $('file').value = entry.file;
+    $('file').value = entry.file ?? '';
     selectFile(entry.file);
   } else {
     if (state.find?.mode === 'pick') renderFind();
@@ -1482,7 +1503,7 @@ async function submitReview(e) {
         state.info.files = (await call('GET', '/info')).files;
         fillFiles();
         if (!currentEntry()) state.file = state.info.files[0].file;
-        $('file').value = state.file;
+        $('file').value = state.file ?? '';
         state.imageVersion++;
         await refresh();
         updatePreview();
@@ -1528,8 +1549,9 @@ function fileLabel(f) {
 function fillFiles() {
   const pages = state.info.files.filter((f) => f.kind === 'page');
   const layouts = state.info.files.filter((f) => f.kind === 'layout');
-  const options = (list) => list.map((f) => h('option', { value: f.file }, fileLabel(f)));
-  $('file').replaceChildren(h('optgroup', { label: 'ページ' }, options(pages)));
+  const options = (list) => list.map((f) => h('option', { value: f.file ?? '' }, fileLabel(f)));
+  const site = state.info.files.filter((f) => f.kind === 'site');
+  $('file').replaceChildren(site.length ? h('option', { value: '' }, 'サイト全体（記事などのコンテンツ）') : h('optgroup', { label: 'ページ' }, options(pages)));
   if (layouts.length) $('file').append(h('optgroup', { label: '共通レイアウト（ヘッダー・フッターなど）' }, options(layouts)));
   return { pages, layouts };
 }
@@ -1575,7 +1597,7 @@ async function init() {
   setHistory(state.info.history);
 
   const { pages, layouts } = fillFiles();
-  $('file').addEventListener('change', () => selectFile($('file').value));
+  $('file').addEventListener('change', () => selectFile($('file').value || null));
 
   for (const tab of document.querySelectorAll('[role="tab"]')) {
     tab.addEventListener('click', () => {
@@ -1637,12 +1659,12 @@ async function init() {
   });
   new ResizeObserver(layoutFrame).observe($('viewport'));
 
-  const first = pages.find((f) => f.route === '/') || pages[0] || layouts[0];
+  const first = pages.find((f) => f.route === '/') || pages[0] || layouts[0] || state.info.files.find((f) => f.kind === 'site');
   if (!first) {
     $('panel-blocks').append(h('p', { class: 'empty' }, 'src/pages に .astro ファイルが見つかりません。'));
     return;
   }
-  $('file').value = first.file;
+  $('file').value = first.file ?? '';
   await selectFile(first.file);
   watchPreview();
 }

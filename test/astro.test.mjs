@@ -461,3 +461,56 @@ test('改行が CRLF(Windows)のファイルでも、狙った場所だけを書
   assert.match(read('src/content/a.md'), /^---\r\ntitle: '直した記事'\r\nlead: そのままの値\r\n---\r\n/);
   cleanup();
 });
+
+test('条件式の中の文章・色、Vue / Svelte / React の部品、記事だけのサイト', async () => {
+  const { project, root, dataDir, read, write, cleanup, createProject } = await fixture();
+  write('src/components/Hero.astro', `---\ninterface Props {\n  title: string;\n  bg?: string;\n}\nconst { title, bg = '#000000' } = Astro.props;\n---\n<h1>{title}</h1>\n`);
+  write('src/components/Counter.vue', `<script setup>\nconst label = 'ボタン';\n</script>\n<template>\n  <button class="bg-sky-700" :title="'x'">カウント {{ n }}</button>\n</template>\n<style scoped>\nbutton { color: #111111; }\n</style>\n`);
+  write('src/components/Badge.tsx', `export default function Badge() {\n  const label = 'おすすめ';\n  return <span style={{ color: '#ff0000' }}>{label}</span>;\n}\n`);
+  const file = 'src/pages/cond.astro';
+  write(file, `---\nimport Hero from '../components/Hero.astro';\nimport Counter from '../components/Counter.vue';\nimport Badge from '../components/Badge.tsx';\nconst open = true;\n---\n<main>\n  <Hero title={open ? '受付中' : "終了"} bg={open ? '#00aa00' : '#aa0000'} />\n  <p class:list={['p-4 bg-teal-50', open && 'text-teal-700']}>{open ? '営業しています' : 'お休みです'}</p>\n  <Counter client:load />\n  <Badge />\n</main>\n`);
+
+  let page = await project.readPage(file);
+  const own = page.styles[0];
+  const hero = page.groups[0].items[0];
+  // 条件で決まる設定は、そのままでは変えられないが、式の中の値はブロックの位置で結び付けて取り出せる
+  assert.deepEqual(hero.props.map((p) => [p.name, p.editable]), [['title', false], ['bg', false]]);
+  assert.deepEqual(own.colors.filter((c) => c.kind === 'attr' && c.el === hero.pos && c.attr === 'bg').map((c) => c.value), ['#00aa00', '#aa0000']);
+  assert.deepEqual(own.texts.filter((t) => t.el === hero.pos && t.attr === 'title').map((t) => t.value), ['受付中', '終了']);
+  assert.deepEqual(own.texts.filter((t) => t.kind === 'str' && !t.attr).map((t) => t.value), ['営業しています', 'お休みです']);
+  assert.deepEqual(own.classes.map((c) => c.value), ['p-4 bg-teal-50', 'text-teal-700']);
+  const second = own.texts.find((t) => t.value === '終了');
+  const color = own.colors.find((c) => c.value === '#aa0000');
+  let rev = (await project.edit({ file, rev: page.rev, page: file, edits: [{ id: second.id, old: '終了', value: '本日は終了' }] })).rev;
+  rev = (await project.edit({ file, rev, page: file, edits: [{ id: color.id, old: '#aa0000', value: '#993333' }] })).rev;
+  await project.edit({ file, rev, page: file, edits: [{ id: 'class:1', old: 'text-teal-700', value: 'text-[#0f766e]' }] });
+  assert.match(read(file), /<Hero title=\{open \? '受付中' : "本日は終了"\} bg=\{open \? '#00aa00' : '#993333'\} \/>/);
+  assert.match(read(file), /class:list=\{\['p-4 bg-teal-50', open && 'text-\[#0f766e\]'\]\}/);
+
+  // 読み込んでいる Vue / React の部品: 文章・色・クラスが見つかり、共通として扱われる
+  page = await project.readPage(file);
+  const vue = page.styles.find((f) => f.file.endsWith('Counter.vue'));
+  const tsx = page.styles.find((f) => f.file.endsWith('Badge.tsx'));
+  assert.deepEqual([vue.scope, vue.texts.map((t) => t.value), vue.colors.map((c) => c.value), vue.classes.map((c) => c.value)], ['shared', ['カウント'], ['#111111'], ['bg-sky-700']]);
+  assert.deepEqual([tsx.scope, tsx.texts.map((t) => t.value), tsx.colors.map((c) => c.value)], ['shared', ['おすすめ'], ['#ff0000']]);
+  await assert.rejects(project.edit({ file: vue.file, rev: vue.rev, page: file, edits: [{ id: vue.texts[0].id, old: 'カウント', value: '回数' }] }), /ほかのページ/);
+  await project.edit({ file: vue.file, rev: vue.rev, page: file, allowShared: true, edits: [{ id: vue.texts[0].id, old: 'カウント', value: '回数' }] });
+  assert.match(read(vue.file), /<button class="bg-sky-700" :title="'x'">回数 \{\{ n \}\}<\/button>/);
+  cleanup();
+
+  // src/pages が無くても astro.config があれば開ける(記事だけでできたサイト)
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const docs = fs.mkdtempSync(path.join(os.tmpdir(), 'kumikae-docs-'));
+  fs.mkdirSync(path.join(docs, 'src/content/docs'), { recursive: true });
+  fs.writeFileSync(path.join(docs, 'astro.config.mjs'), 'export default {};\n');
+  fs.writeFileSync(path.join(docs, 'src/content/docs/intro.md'), '---\ntitle: はじめに\n---\n\n最初の段落です。\n');
+  const site = await createProject(docs, { dataDir });
+  assert.deepEqual(site.listFiles(), [{ file: null, kind: 'site', route: '/', pattern: null, title: null }]);
+  const hit = site.search({ q: 'はじめに' }).groups[0];
+  await site.edit({ file: hit.file, rev: hit.rev, edits: [{ id: hit.texts[0].id, old: 'はじめに', value: 'ようこそ' }] });
+  assert.equal(fs.readFileSync(path.join(docs, 'src/content/docs/intro.md'), 'utf8'), '---\ntitle: ようこそ\n---\n\n最初の段落です。\n');
+  await assert.rejects(createProject(os.tmpdir(), { dataDir }), /src\/pages が見つかりません/);
+  fs.rmSync(docs, { recursive: true, force: true });
+});
