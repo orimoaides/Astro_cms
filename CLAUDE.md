@@ -12,7 +12,8 @@
 4. 対象サイトに `node_modules` が無ければ、サイト側で `npm install`（そのサイトが使っているパッケージマネージャー）が必要なことを伝える。実行してよいか確認してから行う
 5. `node server.mjs <サイトのフォルダ> --check --deep` を実行し、結果を伝える。「Astro コンパイラでの検証: あり」になっていること、△ や「エラー」のファイルがあればその一覧、総当たりの確認で「問題 0 件」になっていること。問題が出たら、そのファイルと内容をそのまま報告する（対象サイトを書き換えて合わせようとしない）
 6. `node server.mjs <サイトのフォルダ>` で起動する。サイト側で `npm run dev` がすでに動いていれば、それをプレビューに使う
-7. 毎回同じサイトを開くなら、ショートカットを用意する。例: このリポジトリの外に `kumikae-<サイト名>.command`（Mac）や `.bat`（Windows）を作り、`node /path/to/kumikae/server.mjs /path/to/site` を書く
+7. `node server.mjs <サイトのフォルダ> --shortcut` で、ダブルクリックで起動できるファイルをデスクトップに作る（置き場所を変えるなら `--shortcut-dir`。サイトのフォルダの中には作れない）。作ってよいか確認してから行う
+8. 使う人に、`docs/GUIDE.md`（使い方ガイド）と、編集画面の右上の「？」を案内する
 
 ポートが使用中のときは `--port` / `--dev-port` を変える。会社のプロキシなどで `localhost` が開けないときは、`http://127.0.0.1:4400` を試す。
 
@@ -28,6 +29,7 @@
 ## このツール自体を直すとき
 
 - テスト: `npm test`（`test/astro.test.mjs`）と `npm run test:e2e`（起動からの通し。`examples/demo-site` で `npm ci` が必要）。挙動を変えたらテストを足す
+- Astro のバージョン違いは、同じ内容のサイトを `KUMIKAE_E2E_SITE=<フォルダ> npm run test:e2e` で確かめられる。別のサイトのコンパイラで総当たりするときは `--check --deep --compiler-from <Astro が入っているフォルダ>`
 - 動作確認: `cd examples/demo-site && npm install` のあと `npm run demo`。Tailwind の例は `examples/demo-tailwind`
 - CI の設定は `ci/github-actions-test.yml` にある。有効にするには `.github/workflows/test.yml` にコピーする（GitHub の `workflow` 権限が必要なので、利用者に確認してから）
 - 依存パッケージを増やさない。画面はビルドなしの素の HTML / CSS / JS のまま保つ
@@ -37,7 +39,7 @@
 
 1. ディスクに書くのは `lib/project.mjs` だけ。書く前に必ず `touch()` で元の内容を控える
 2. ファイルを作り直さない。読み取った位置の文字だけを差し替える
-3. 書き込みは `mutate()` を通す（版の確認・影響範囲の確認・Astro コンパイラでの確認が入っている）
+3. 書き込みは `mutate()` を通す（版の確認・影響範囲の確認・Astro コンパイラでの確認・タグの並びの確認が入っている）。並べ替え・追加・削除は `structural: true` を付ける
 4. 編集中のページの外にあるファイルは、`allowShared === true` の要求でしか書かない
 5. 並べ替え・追加・削除は `structureOk()`（Astro コンパイラとの突き合わせ）を通ったファイルにしか行わない
 6. 対象サイトのフォルダに、このツールのためのファイルを作らない（控えや設定は `~/.kumikae`）

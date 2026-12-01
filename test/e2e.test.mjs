@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tool = path.join(here, '..');
-const site = path.join(tool, 'examples', 'demo-site');
+// KUMIKAE_E2E_SITE で、同じ内容の別のサイト(Astro のバージョン違いなど)に対しても実行できる
+const site = process.env.KUMIKAE_E2E_SITE ? path.resolve(process.env.KUMIKAE_E2E_SITE) : path.join(tool, 'examples', 'demo-site');
 const installed = fs.existsSync(path.join(site, 'node_modules', 'astro'));
 const PORT = 4470;
 const base = `http://127.0.0.1:${PORT}/__kumikae/api`;

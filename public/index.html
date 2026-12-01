@@ -38,6 +38,7 @@
       <span class="bar-sep" aria-hidden="true"></span>
       <button type="button" class="btn" id="discard" disabled>保存前に戻す</button>
       <button type="button" class="btn btn-main" id="save" disabled>保存済み</button>
+      <button type="button" class="btn btn-help" id="help-open" aria-label="使い方" title="使い方">？</button>
     </div>
   </header>
 
@@ -103,7 +104,9 @@
       <p id="review-lead"></p>
       <ul class="changes" id="review-list"></ul>
       <p class="dialog-error" id="review-warn" hidden></p>
+      <p class="dialog-note" id="review-note">サイトへの公開は、このツールでは行いません。公開の担当者に伝えるときは、下のメモを使えます。</p>
       <div class="dialog-actions">
+        <button type="button" class="btn dialog-left" id="review-copy">担当者に渡すメモをコピー</button>
         <button type="button" class="btn" data-close>やめる</button>
         <button type="submit" class="btn btn-main" id="review-go"></button>
       </div>
@@ -142,6 +145,26 @@
       <div class="dialog-actions">
         <button type="button" class="btn" data-close id="chooser-cancel">やめる</button>
         <button type="submit" class="btn btn-main">このフォルダを開く</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-wide" id="help" aria-labelledby="help-title">
+    <form method="dialog">
+      <h2 id="help-title">使い方</h2>
+      <p>左で直して、右のプレビューで確かめます。「保存する」を押すまでは、いつでも元に戻せます。</p>
+      <dl class="howto">
+        <div><dt>今月の版を作りたい</dt><dd>上の「編集するページ」で前回の版を選び、「複製して新しい版を作る」を押します。元の版は変わりません。</dd></div>
+        <div><dt>依頼書にある色を変えたい</dt><dd>色コード（<code>#1f4e79</code> など）を左上の検索に貼ると、その色が使われている場所が出ます。</dd></div>
+        <div><dt>画面のこの部分を直したい</dt><dd>「プレビューで選ぶ」を押してから、右の画面でその部分をクリックします。そこの文章と色が左に出ます。</dd></div>
+        <div><dt>順番を変えたい・足したい・消したい</dt><dd>「ページの構成」で、ブロックをつかんで動かします。追加と削除もここです。</dd></div>
+        <div><dt>画像を差し替えたい</dt><dd>「このページの色・画像」で、差し替えたい画像の「上書きする」を押します。</dd></div>
+        <div><dt>入力欄が押せない</dt><dd>ほかのページでも使われている、共通の部分です。「共通の色も変更できるようにする」をオンにすると直せます。</dd></div>
+        <div><dt>まちがえた</dt><dd>「元に戻す」で 1 つずつ戻せます。「保存前に戻す」なら、最後に保存したところまでまとめて戻せます。</dd></div>
+        <div><dt>終わったら</dt><dd>「保存する」で、変更されるファイルを確かめて確定します。サイトへの公開は、このツールでは行いません。</dd></div>
+      </dl>
+      <div class="dialog-actions">
+        <button type="submit" class="btn btn-main">閉じる</button>
       </div>
     </form>
   </dialog>

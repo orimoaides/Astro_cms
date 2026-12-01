@@ -474,6 +474,16 @@ body.is-dragging { user-select: none; cursor: grabbing; }
 .recent strong { display: block; }
 .recent code { color: var(--nezumi); }
 
+/* 使い方: やりたいこと → やり方 */
+.howto { display: grid; margin: 0; max-height: 58vh; overflow-y: auto; border-top: 1px solid var(--line); }
+.howto > div { display: grid; grid-template-columns: 13.5em minmax(0, 1fr); gap: 4px 20px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.howto dt { font-weight: 700; }
+.howto dd { margin: 0; color: #3d424c; font-size: 13.5px; }
+.dialog-note { color: var(--nezumi); font-size: 12.5px; }
+.dialog-left { margin-right: auto; }
+.bar .btn-help { width: 36px; padding: 0; border-radius: 50%; font-weight: 700; }
+@media (max-width: 560px) { .howto > div { grid-template-columns: minmax(0, 1fr); } }
+
 /* ブロックを追加: 部品の一覧 */
 .dialog-wide { width: min(640px, calc(100vw - 32px)); }
 .parts { display: grid; gap: 10px; max-height: 52vh; overflow-y: auto; margin: 0 -8px; padding: 2px 8px; }

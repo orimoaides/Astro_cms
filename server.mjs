@@ -3,6 +3,8 @@
 //
 //   node server.mjs [Astroプロジェクトのフォルダ] [--port 4400] [--dev-port 4321]
 //                   [--preview-url http://localhost:4321] [--no-open]
+//   node server.mjs <フォルダ> --check [--deep]      対応状況の確認だけして終わる
+//   node server.mjs <フォルダ> --shortcut            ダブルクリックで起動できるファイルを作る
 //
 // このツールは編集対象のプロジェクトとは別のフォルダに置いて使う。プロジェクトの中には何も追加しない
 // (保存前の控えや最近開いたフォルダの記録は ~/.kumikae に置く)。
@@ -17,11 +19,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createProject, HttpError } from './lib/project.mjs';
+import { createProject, findAstroPackage, HttpError } from './lib/project.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1]; };
-const valueFlags = ['--port', '--dev-port', '--preview-url', '--data-dir', '--compiler-from'];
+const valueFlags = ['--port', '--dev-port', '--preview-url', '--data-dir', '--compiler-from', '--shortcut-dir'];
 const positional = args.filter((a, i) => !a.startsWith('--') && !valueFlags.includes(args[i - 1]));
 
 const port = Number(flag('--port') || 4400);
@@ -87,8 +89,17 @@ let background = null; // このツールが起動し、裏で動き続けてい
 
 function stopBackground() {
   if (!background) return;
-  spawnSync(background.bin, ['dev', 'stop'], { cwd: background.root, stdio: 'ignore', shell: process.platform === 'win32' });
+  spawnSync(process.execPath, [background.bin, 'dev', 'stop'], { cwd: background.root, stdio: 'ignore' });
   background = null;
+}
+
+function astroCommand(root) {
+  try {
+    const pkgFile = findAstroPackage(root);
+    const bin = JSON.parse(fs.readFileSync(pkgFile, 'utf8')).bin;
+    const file = path.join(path.dirname(pkgFile), typeof bin === 'string' ? bin : bin.astro);
+    return fs.existsSync(file) ? file : null;
+  } catch { return null; }
 }
 
 async function startPreview(root) {
@@ -100,17 +111,17 @@ async function startPreview(root) {
   const running = await findRunningDevServer(root);
   if (running) { preview = { status: 'ready', url: running, message: null, attached: true }; return; }
 
-  const bin = path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'astro.cmd' : 'astro');
-  if (!fs.existsSync(bin)) {
+  // astro のコマンド本体(JavaScript)を、このツールと同じ Node.js で直接動かす。
+  // node_modules/.bin の起動スクリプトは OS ごとに形が違う(Windows は .cmd)ので使わない
+  const bin = astroCommand(root);
+  if (!bin) {
     preview = { status: 'unavailable', url: null, attached: false, message: 'このプロジェクトに Astro がインストールされていません。プロジェクトのフォルダで npm install を実行してから、もう一度開いてください。' };
     return;
   }
   preview = { status: 'starting', url: null, message: null, attached: false };
-  const command = process.platform === 'win32' ? `"${bin}"` : bin;
-  const child = spawn(command, ['dev', '--port', String(devPort)], {
+  const child = spawn(process.execPath, [bin, 'dev', '--port', String(devPort)], {
     cwd: root,
     env: { ...process.env, FORCE_COLOR: '0', ASTRO_TELEMETRY_DISABLED: '1' },
-    shell: process.platform === 'win32',
   });
   devServer = child;
   let log = '';
@@ -122,6 +133,7 @@ async function startPreview(root) {
   };
   child.stdout.on('data', onData);
   child.stderr.on('data', onData);
+  child.on('error', (e) => { log += `\n${e.message}`; });
   child.on('exit', async () => {
     if (devServer !== child) return;
     devServer = null;
@@ -130,7 +142,7 @@ async function startPreview(root) {
     if (project?.root === root && url && (await get(`${url}/`, 1500))) {
       const already = /already running/i.test(log);
       preview = { status: 'ready', url, message: null, attached: already };
-      if (!already) background = { bin: command, root };
+      if (!already) background = { bin, root };
       return;
     }
     if (project?.root === root) preview = { status: 'unavailable', url: null, attached: false, message: `プレビュー用のサーバーが止まりました。\n${log.trim().split('\n').slice(-6).join('\n')}` };
@@ -218,6 +230,7 @@ const info = () => ({
 
 const routes = {
   'GET /info': () => info(),
+  'GET /ping': () => ({ kumikae: true, root: project ? project.root.split(path.sep).join('/') : null }),
   'POST /open': async (q, body) => { await openProject(body.path); return info(); },
   'POST /pick-folder': async () => ({ path: await pickFolder() }),
   'GET /page': (q) => need().readPage(q.get('file')),
@@ -228,7 +241,7 @@ const routes = {
   'GET /duplicate': (q) => need().duplicateInfo(q.get('file')),
   'POST /duplicate': (q, body) => need().duplicate(body),
   'GET /report': () => need().report(),
-  'GET /parts': () => ({ parts: need().listParts() }),
+  'GET /parts': async () => ({ parts: await need().listParts() }),
   'POST /add-block': (q, body) => need().addBlock(body),
   'POST /remove-block': (q, body) => need().removeBlock(body),
   'POST /reorder': (q, body) => need().reorder(body),
@@ -366,6 +379,76 @@ if (args.includes('--check')) {
   }
 }
 
+// --shortcut: このサイトをダブルクリックで開くためのファイルを作って終わる。
+// サイトのフォルダの中には作らない(既定はデスクトップ)
+if (args.includes('--shortcut')) {
+  try {
+    if (!positional[0]) throw new Error('サイトのフォルダを指定してください。例: node server.mjs /path/to/site --shortcut');
+    const target = await createProject(path.resolve(positional[0]), { dataDir });
+    const desktop = path.join(os.homedir(), 'Desktop');
+    const dir = path.resolve(flag('--shortcut-dir') || (fs.existsSync(desktop) ? desktop : os.homedir()));
+    const inside = path.relative(target.root, dir);
+    if (!inside || (!inside.startsWith('..') && !path.isAbsolute(inside))) throw new Error('サイトのフォルダの中には作れません。--shortcut-dir で別の場所を指定してください。');
+    if (!fs.existsSync(dir)) throw new Error(`${dir} が見つかりません。`);
+    const self = fileURLToPath(import.meta.url);
+    const safeName = target.name.replace(/[\\/:*?"<>|]/g, '-');
+    const extra = flag('--port') ? ` --port ${port}` : '';
+    let file;
+    if (process.platform === 'win32') {
+      const q = (t) => t.replace(/%/g, '%%');
+      file = path.join(dir, `くみかえ-${safeName}.bat`);
+      fs.writeFileSync(file, [
+        '@echo off',
+        'chcp 65001 >nul',
+        `set "NODE=${q(process.execPath)}"`,
+        'if not exist "%NODE%" set "NODE=node"',
+        `"%NODE%" "${q(self)}" "${q(target.root)}"${extra}`,
+        'pause',
+        '',
+      ].join('\r\n'));
+    } else {
+      const q = (t) => t.replace(/[\\"$`]/g, '\\$&');
+      file = path.join(dir, `くみかえ-${safeName}.${process.platform === 'darwin' ? 'command' : 'sh'}`);
+      fs.writeFileSync(file, [
+        '#!/bin/sh',
+        `# くみかえ で「${target.name}」を開きます。この画面は、作業が終わるまで閉じないでください。`,
+        `NODE="${q(process.execPath)}"`,
+        '[ -x "$NODE" ] || NODE=node',
+        `exec "$NODE" "${q(self)}" "${q(target.root)}"${extra}`,
+        '',
+      ].join('\n'), { mode: 0o755 });
+      fs.chmodSync(file, 0o755);
+    }
+    console.log(`\n  起動用のファイルを作りました:\n  ${file}\n\n  ダブルクリックすると、編集画面が開きます。\n`);
+    process.exit(0);
+  } catch (e) {
+    console.error(`\n  ${e.message}\n`);
+    process.exit(1);
+  }
+}
+
+function openBrowser(address) {
+  if (args.includes('--no-open')) return;
+  const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
+  spawn(opener, process.platform === 'win32' ? ['""', address] : [address], { stdio: 'ignore', shell: process.platform === 'win32', detached: true }).on('error', () => {}).unref();
+}
+
+// すでにこのツールが起動していたら、2 つめは立てずに、開いている編集画面を出す(ダブルクリックを 2 回したとき)
+{
+  const address = `http://localhost:${port}`;
+  const res = await get(`http://127.0.0.1:${port}${PREFIX}api/ping`, 1000);
+  let running = null;
+  try { const pong = JSON.parse(res.body); if (res.status === 200 && pong.kumikae === true) running = pong; } catch { /* 起動していない */ }
+  if (running) {
+    console.log(`\n  くみかえ は、すでに起動しています。開いている編集画面を表示します。\n  編集画面: ${address}\n  対象:     ${running.root || '（未選択）'}\n`);
+    if (positional[0] && running.root && path.resolve(positional[0]).split(path.sep).join('/') !== running.root) {
+      console.log('  別のサイトを開くには、編集画面の左上のサイト名を押してください。\n');
+    }
+    openBrowser(address);
+    process.exit(0);
+  }
+}
+
 if (positional[0]) {
   try {
     await openProject(positional[0]);
@@ -380,8 +463,5 @@ server.listen(port, '127.0.0.1', () => {
   console.log(`\n  くみかえ を起動しました\n  編集画面: ${address}\n  対象:     ${project ? project.root : '（編集画面でフォルダを選びます）'}`);
   if (preview.attached) console.log(`  プレビュー: すでに動いている開発サーバー ${preview.url} を使います`);
   console.log('  終了するには Ctrl + C\n');
-  if (!args.includes('--no-open')) {
-    const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
-    spawn(opener, process.platform === 'win32' ? ['""', address] : [address], { stdio: 'ignore', shell: process.platform === 'win32', detached: true }).on('error', () => {}).unref();
-  }
+  openBrowser(address);
 });

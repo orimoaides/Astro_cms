@@ -1465,6 +1465,17 @@ async function submitDuplicate(e) {
 // ---------------------------------------------------------------- 保存 / 保存前に戻す
 
 let reviewMode = 'save';
+let reviewMemo = '';
+
+async function copyMemo() {
+  try {
+    await navigator.clipboard.writeText(reviewMemo);
+    $('review-copy').textContent = 'コピーしました';
+  } catch {
+    // クリップボードが使えないブラウザでは、選んでコピーできるように出す
+    window.prompt('このメモをコピーしてください', reviewMemo);
+  }
+}
 
 async function openReview(mode) {
   reviewMode = mode;
@@ -1487,6 +1498,16 @@ async function openReview(mode) {
     h('code', {}, c.file),
     c.usedBy && c.usedBy.count > 1 && h('small', {}, `${c.usedBy.count} ページで使われているファイルです（${c.usedBy.pages.slice(0, 5).join('、')}${c.usedBy.count > 5 ? ' ほか' : ''}）`),
   )));
+  // 公開の担当者(コーダー)にそのまま渡せるメモ
+  const where = currentEntry()?.route || state.file || state.info.project?.name || '';
+  reviewMemo = [
+    `「くみかえ」でサイトを変更しました（${where}）。確認と公開をお願いします。`,
+    '',
+    '変更したファイル:',
+    ...changes.map((c) => `- [${STATUS[c.status]}] ${c.file}${c.usedBy && c.usedBy.count > 1 ? `（${c.usedBy.count} ページで使用）` : ''}`),
+  ].join('\n');
+  $('review-note').hidden = $('review-copy').hidden = !saving || !changes.length;
+  $('review-copy').textContent = '担当者に渡すメモをコピー';
   const added = changes.filter((c) => c.status === 'added');
   $('review-warn').hidden = saving || !added.length;
   $('review-warn').textContent = added.length ? `追加したページや画像（${added.length} 件）は削除されます。この操作は取り消せません。` : '';
@@ -1602,6 +1623,8 @@ async function init() {
   for (const dialog of document.querySelectorAll('dialog')) {
     for (const button of dialog.querySelectorAll('[data-close]')) button.addEventListener('click', () => dialog.close());
   }
+  $('review-copy').addEventListener('click', copyMemo);
+  $('help-open').addEventListener('click', () => $('help').showModal());
   $('chooser-form').addEventListener('submit', submitChooser);
   $('chooser-pick').addEventListener('click', async () => {
     const { path } = await call('POST', '/pick-folder', {}).catch(() => ({ path: null }));
@@ -1697,6 +1720,14 @@ async function init() {
   $('file').value = first.file ?? '';
   await selectFile(first.file);
   watchPreview();
+
+  // はじめて開いた人には、使い方を一度だけ出す
+  try {
+    if (!localStorage.getItem('kumikae-help-seen') && !document.querySelector('dialog[open]')) {
+      localStorage.setItem('kumikae-help-seen', '1');
+      $('help').showModal();
+    }
+  } catch { /* 記録できないブラウザでは出さない */ }
 }
 
 init().catch((error) => toast(error.message));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAstro, parseComponentProps, buildPageModel, applyReorder, applyProp, findItem } from '../lib/astro.mjs';
+import { parseAstro, parseComponentProps, buildPageModel, applyReorder, applyProp, findItem, eachElement } from '../lib/astro.mjs';
 import { scanCssVars } from '../lib/css.mjs';
 
 const PAGE = `---
@@ -302,7 +302,7 @@ test('ブロックをほかのページから持ってくる・初期状態で�
   write('src/components/Note.astro', '<p>note</p>\n');
   write('src/pages/top.astro', `---\nimport Layout from '../layouts/Layout.astro';\nimport Card from '../components/Card.astro';\nimport Hero from '../components/Hero.astro';\nconst t = 'x';\n---\n<Layout>\n  <!-- メイン -->\n  <Hero title="ようこそ" bg="#123456" />\n\n  <Card />\n\n  <Hero title={t} />\n</Layout>\n`);
 
-  const parts = project.listParts();
+  const parts = await project.listParts();
   assert.deepEqual(parts.map((p) => [p.name, p.required, p.usages.map((u) => [u.where, u.label])]), [
     ['Card', [], [['/lp/2026-11/', null], ['/top', null]]],
     ['Hero', ['title'], [['/top', 'メイン']]],
@@ -522,4 +522,60 @@ test('React の部品: タグの間の文章を拾い、プログラムの一部
     ['h2', 'カウンター', 'カウンター'],
     ['small', 'Thanks for visiting', 'Thanks for visiting'],
   ]);
+});
+
+test('Astro 6 以前のコンパイラ(@astrojs/compiler)とも、タグの読み取りを突き合わせる', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { root, write, read, cleanup, createProject, dataDir } = await fixture();
+  // 古いコンパイラの癖をまねた代役: 位置は UTF-8 のバイト数、<meta> は 1 つずれる、<html> は位置なし、終了位置は当てにならない
+  const stub = fs.mkdtempSync(path.join(os.tmpdir(), 'kumikae-stub-'));
+  const dir = path.join(stub, 'node_modules', '@astrojs', 'compiler');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(stub, 'package.json'), '{"name":"stub"}');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"@astrojs/compiler","type":"module","exports":"./index.mjs"}');
+  fs.writeFileSync(path.join(dir, 'index.mjs'), `
+    export async function transform() { return { code: '', diagnostics: [] }; }
+    export async function parse(src) {
+      const children = [];
+      const body = src.replace(/^---[\\s\\S]*?\\n---/, (m) => ' '.repeat(m.length));
+      for (const m of body.matchAll(/<([A-Za-z][\\w.]*)/g)) {
+        if (src.includes('stub:drop') && m[1] === 'Card') continue;
+        const at = Buffer.byteLength(src.slice(0, m.index));
+        const node = { type: /^[A-Z]/.test(m[1]) ? 'component' : 'element', name: m[1], children: [] };
+        if (m[1] !== 'html') node.position = { start: { offset: m[1] === 'meta' ? at + 1 : at }, end: { offset: at + 3 } };
+        children.push(node);
+      }
+      return { ast: { type: 'root', children } };
+    }
+  `);
+  const file = 'src/pages/old.astro';
+  const page = (extra) => `---\nimport Card from '../components/Card.astro';\n---\n<html>\n  <meta charset="utf-8">\n  <!-- 日本語の見出し（全角）${extra} -->\n  <Card />\n\n  <!-- 二つめ -->\n  <Card tone="#222222" />\n</html>\n`;
+  write(file, page(''));
+  const project = await createProject(root, { dataDir, compilerFrom: stub });
+
+  const ok = await project.readPage(file);
+  assert.equal(ok.groups[0].items.length, 2);
+  await project.reorder({ file, rev: ok.rev, group: ok.groups[0].id, order: ok.groups[0].items.map((i) => i.id).reverse() });
+  assert.ok(read(file).indexOf('二つめ') < read(file).indexOf('日本語の見出し'));
+
+  // コンパイラ側にタグが 1 つでも見つからなければ、並べ替え・追加・削除は出さない(色や文章は直せる)
+  write(file, page(' stub:drop'));
+  const odd = await project.readPage(file);
+  assert.deepEqual(odd.groups, []);
+  assert.ok(odd.caution);
+  await assert.rejects(project.removeBlock({ file, rev: odd.rev, item: '0.0' }), /特殊な書き方/);
+  const tone = odd.styles.find((s) => s.file === file).colors.find((c) => c.value === '#222222');
+  await project.edit({ file, rev: odd.rev, page: file, edits: [{ id: tone.id, old: '#222222', value: '#333333' }] });
+  assert.ok(read(file).includes('tone="#333333"'));
+  fs.rmSync(stub, { recursive: true, force: true });
+  cleanup();
+});
+
+test('式の中で yield しているタグも読み取る', () => {
+  const src = `{(async function* () {\n  yield <Fragment set:html={html} />;\n})()}\n<Show><slot /></Show>\n`;
+  const names = [];
+  eachElement(parseAstro(src).root, (el) => names.push(el.name));
+  assert.deepEqual(names, ['Fragment', 'Show', 'slot']);
 });
