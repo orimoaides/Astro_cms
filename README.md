@@ -11,6 +11,7 @@ Astro で作ったサイトを、Astro を知らない人でも直せるよう�
 | --- | --- |
 | サイトを直す人 | [docs/GUIDE.md](docs/GUIDE.md)（使い方ガイド。編集画面の「？」でも要点が見られます） |
 | パソコンに入れる人 | この README の「会社のパソコンに入れる」 |
+| 会社に導入する人 | [docs/COMPANY.md](docs/COMPANY.md)（会社の Git への移し方、情報システム部門向けの説明、運用の決めごと、導入時の確認） |
 | 仕組みを知りたい人 | [docs/TECH.md](docs/TECH.md) |
 | Claude Code | [CLAUDE.md](CLAUDE.md) |
 
@@ -19,10 +20,10 @@ Astro で作ったサイトを、Astro を知らない人でも直せるよう�
 1 回だけ、コーダー（または Claude Code）が行います。サイトを直す人は、できあがったファイルをダブルクリックするだけです。
 
 1. Node.js を入れる（20 以上で、サイトの Astro が動くバージョン。Astro 7 のサイトなら 22 以上）
-2. このツールを、**サイトのフォルダの外** に置く
+2. このツールを、**サイトのフォルダの外** に置く（`<このツールの URL>` は、このリポジトリを置いてある場所）
 
    ```bash
-   git clone https://github.com/orimoaides/Astro_cms.git kumikae
+   git clone <このツールの URL> kumikae
    ```
 
 3. サイトのフォルダで `npm install` が済んでいることを確かめる
@@ -44,7 +45,7 @@ Astro で作ったサイトを、Astro を知らない人でも直せるよう�
 Claude Code に任せるときは、ツールを置きたい場所で Claude Code を開き、次のように頼みます。
 
 ```text
-https://github.com/orimoaides/Astro_cms.git を取ってきて、中の CLAUDE.md の
+（このツールの URL）を取ってきて、中の CLAUDE.md の
 「セットアップを頼まれたら」の手順で、（サイトのフォルダの場所）を編集できるようにしてください。
 ```
 
