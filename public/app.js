@@ -1264,7 +1264,7 @@ function updatePreview() {
   if (known) state.route = known;
 
   $('route').replaceChildren(...(known
-    ? [h('b', {}, known), entry.pattern && '　（1 つのファイルが複数のページになるひな形です。直すと、同じ形のページすべてに反映されます）']
+    ? [h('b', {}, known), entry.pattern ? '　（1 つのファイルが複数のページになるひな形です。直すと、同じ形のページすべてに反映されます）' : '']
     : entry.kind === 'layout'
       ? ['共通レイアウトを編集中。プレビューは ', h('b', {}, state.route), ' を表示しています']
       : ['複数のページになるひな形です。プレビューの中でリンクをたどって実際のページを開くと、そのページを見ながら直せます（いまは ', h('b', {}, state.route), ' を表示）']));
